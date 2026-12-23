@@ -1,0 +1,37 @@
+"data","method","statistic","observed","null_mean","p"
+"All children","PC, alpha 0.05","n_diff",42,31.6595,0.0064967516241879
+"All children","PC, alpha 0.05","edge_gap",12,8.7985,0.3928035982009
+"All children","PC, alpha 0.05","clk1_gap",1,1.459,0.997501249375312
+"All children","PC, alpha 0.01","n_diff",30,24.3525,0.0904547726136932
+"All children","PC, alpha 0.01","edge_gap",14,8.2975,0.0999500249875062
+"All children","PC, alpha 0.01","clk1_gap",3,1.3725,0.218890554722639
+"All children","GES, BIC","n_diff",101,87.572,0.0369815092453773
+"All children","GES, BIC","edge_gap",33,22.806,0.217891054472764
+"All children","GES, BIC","clk1_gap",1,3.094,0.518740629685157
+"All children","GES, 2 x BIC","n_diff",72,64.6895,0.12543728135932
+"All children","GES, 2 x BIC","edge_gap",18,17.7825,1
+"All children","GES, 2 x BIC","clk1_gap",4,3.416,0.992503748125937
+"Sex and age adjusted","PC, alpha 0.05","n_diff",39,30.951,0.031984007996002
+"Sex and age adjusted","PC, alpha 0.05","edge_gap",9,8.605,1
+"Sex and age adjusted","PC, alpha 0.05","clk1_gap",2,1.476,0.989505247376312
+"Sex and age adjusted","PC, alpha 0.01","n_diff",33,24.4225,0.0239880059970015
+"Sex and age adjusted","PC, alpha 0.01","edge_gap",11,7.8645,0.4047976011994
+"Sex and age adjusted","PC, alpha 0.01","clk1_gap",3,1.4135,0.213893053473263
+"Sex and age adjusted","GES, BIC","n_diff",100,87.1,0.0419790104947526
+"Sex and age adjusted","GES, BIC","edge_gap",22,22.895,0.970514742628686
+"Sex and age adjusted","GES, BIC","clk1_gap",2,2.9955,0.841579210394803
+"Sex and age adjusted","GES, 2 x BIC","n_diff",68,64.6235,0.322338830584708
+"Sex and age adjusted","GES, 2 x BIC","edge_gap",22,18.0475,0.580709645177411
+"Sex and age adjusted","GES, 2 x BIC","clk1_gap",4,3.585,1
+"One pair per family","PC, alpha 0.05","n_diff",38,27.7165,0.00949525237381309
+"One pair per family","PC, alpha 0.05","edge_gap",-6,-0.0145,0.0989505247376312
+"One pair per family","PC, alpha 0.05","clk1_gap",0,-0.0025,1
+"One pair per family","PC, alpha 0.01","n_diff",29,21.217,0.0289855072463768
+"One pair per family","PC, alpha 0.01","edge_gap",1,-0.155,0.818590704647676
+"One pair per family","PC, alpha 0.01","clk1_gap",1,0.0135,0.601699150424788
+"One pair per family","GES, BIC","n_diff",81,80.0915,0.474762618690655
+"One pair per family","GES, BIC","edge_gap",-11,0.1095,0.199900049975012
+"One pair per family","GES, BIC","clk1_gap",-2,-0.0775,0.597701149425287
+"One pair per family","GES, 2 x BIC","n_diff",56,53.9775,0.385807096451774
+"One pair per family","GES, 2 x BIC","edge_gap",0,0.0295,1
+"One pair per family","GES, 2 x BIC","clk1_gap",4,-0.0535,0.119940029985007

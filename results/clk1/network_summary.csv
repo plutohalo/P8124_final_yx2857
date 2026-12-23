@@ -1,0 +1,7 @@
+"Sample","Method","Asthma","Control","Shared","Asthma_only","Control_only","CLK1_A","CLK1_C"
+"Full","PC",44,32,17,27,15,4,3
+"Full","GES",112,79,45,67,34,14,13
+"99 pairs","PC",23,29,7,16,22,3,3
+"99 pairs","GES",66,77,31,35,46,9,11
+"QC filter","PC",36,32,16,20,16,4,2
+"QC filter","GES",105,72,47,58,25,14,12

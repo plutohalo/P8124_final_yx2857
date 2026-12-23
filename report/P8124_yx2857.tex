@@ -1,0 +1,134 @@
+% Build:  cd report && latexmk -pdf main.tex
+% Figures, tables and numbers come from scripts/4.report_assets.r.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,caption}
+\usepackage[round]{natbib}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\input{numbers}
+
+\title{Does the CLK1 Gene Network Differ Between Children With and Without Asthma?}
+\author{Yifan Xu yx2857\\ \small P8124 Graphical Models for Complex Health Data}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Goal}
+I ask whether a small gene network around the gene CLK1 is different in children with asthma and children without it, and if so, which connections differ. My null hypothesis is that the two groups have the same dependence structure among \nGenes{} genes. I learn a network for each group with two algorithms, PC and GES, and then use a permutation test to check whether the two networks differ by more than chance.
+
+\section{Motivation}
+\citet{wang2016} used these data to show their FastGGM method. They estimated one network for 258 children with asthma and one for 134 healthy children, and they called an edge ``differential'' if it appeared in only one of the two. Most edges did. The two networks learned from two samples don't match exactly, even when nothing is different between the groups. The asthma group is also almost twice as large, so more edges can be detected there. Many of the children are siblings as well. The authors did not test the difference between the networks, and they wrote that a rigorous test would improve the analysis. This is the problem this study focus on.
+
+I chose CLK1 because it is a hub gene in Figure 3 of their paper and one they discuss. TNF, which is an inflammation gene linked to asthma, is one of its neighbors. Taking CLK1 and its direct neighbors from that figure is easy to repeat, and it gives a network small enough to study.
+
+\section{Data}
+The data are from ArrayExpress (E-MTAB-1425) and are described by \citet{liang2013}. Gene expression was measured with microarrays in lymphoblastoid cell lines, which are grown from blood cells. The file I used was already normalized with RMA and is on the log2 scale. There are 395 children. I dropped three because their asthma status was unknown, which leaves \nTotal{} children from \nFamilies{} families (Table~\ref{tab:sample}). Ages range from \ageMin{} to \ageMax{} years, and \nAdult{} participants are over 18. I kept them so that the sample matches the one in Wang et al. Girls make up a smaller share of the asthma group than of the control group, and I come back to this in the sensitivity analysis.
+
+\begin{table}[!htbp]
+\centering
+\caption{Sample characteristics. A family with both affected and unaffected children is counted in both columns.}
+\label{tab:sample}
+\input{tables/sample}
+\end{table}
+
+A gene can be measured by several probes. Wang et al.\ averaged the probes for each gene, and I did the same. They do not say how they matched probes to genes. I used the Bioconductor package \texttt{hgu133plus2.db}, which is a lookup table for this array (Affymetrix HG-U133 Plus 2.0), and I removed probes that matched more than one gene. This gave \nGenesAll{} genes. Figure 3 of their paper shows \nPublished{} genes in the CLK1 neighborhood, counting CLK1. Four of them had no usable probe, so I worked with \nGenes{}. One gene, CENPJ, is now called CPAP. Wang et al.\ also removed genes with a low mean or low variance. Two of my genes fall below those cutoffs, and I repeated the analysis without them.
+
+\section{Methods}
+\subsection{Learning the networks}
+Both PC and GES estimate a completed partially directed acyclic graph (CPDAG), which represents a Markov equivalence class of DAGs. Under the faithfulness assumption, two nonadjacent genes are conditionally independent given some subset of the remaining genes. Directed edges indicate orientations shared by all DAGs within the equivalence class, while undirected edges indicate orientations that cannot be uniquely determined.
+
+PC \citep{spirtes2000} starts with all pairs connected and removes an edge when it finds a set of genes that makes the pair independent. I tested independence with Fisher's $z$ test of the partial correlations. The test fits data that are roughly multivariate normal, which is a common working assumption for log2 expression. Given the computational burden of repeated  estimations in the permutation analysis, this parametric test was also computationally convenient. I used the ``stable'' version of PC, whose edges do not depend on the order of the variables \citep{colombo2014}.
+
+GES \citep{chickering2002} searches for the graph with the best score. It searches over Markov equivalence classes through a sequence of greedy operations. I used the Gaussian Bayesian information criterion (BIC) as the scoring function,
+\[
+S(G) = \ell(\hat\theta_G) - \frac{d}{2}\log n ,
+\]
+where $\ell$ is the log-likelihood, $d$ is the number of parameters and $n$ is the sample size. I picked GES as the second method because it relies on the same normal model but makes decisions in a different way. PC runs many separate tests, and an early mistake can carry forward. GES scores the graph as a whole and can take back an edge it added. I ran both in the R package \texttt{pcalg} \citep{kalisch2012}.
+
+The theoretical guarantees of both algorithms rely on assumptions including acyclicity, faithfulness, causal sufficiency and independent observations. Some of this is doubtful here. Genes can regulate each other in loops, and most genes are not in my panel. The children are not all independent either. For these reasons I read an edge as a conditional dependence and not as proof that one gene controls another, that is I am not making causal interpretations of edge orientations. 
+
+\subsection{Tuning parameters}
+For the primary analysis, I specified a significance level of $\alpha = 0.05$ for the conditional independence tests in PC. Because PC runs many tests, $\alpha$ is not the error rate of the whole graph. This threshold applies to individual tests and does not control the overall error rate of the estimated graph. For GES the main setting is the conventional BIC penalty. I then made each method stricter, with $\alpha = 0.01$ for PC and twice the BIC penalty for GES, to see if the answer depends on this choice.
+
+\subsection{Testing the difference}
+I compared the graphs without arrow directions, since many directions cannot be learned from this kind of data. I used three statistics. The main one is the number of edges found in only one group. The other two are the difference in the total number of edges and the difference in the number of CLK1 neighbors.
+
+To get a $p$-value, I shuffled the asthma labels, learned both networks again, and recomputed the statistics, and repeated this \nPerm{} times. The group sizes stay at \nAsthma{} and \nControl{} in every shuffle, so the null distribution already includes the effect of unequal sample sizes. I shuffled labels only among siblings, because siblings are not independent. Only the \nPairs{} families with both an affected and an unaffected child can change labels this way, which costs some power. If $b$ shuffles out of $B$ are at least as extreme as the real data, the $p$-value is $(1+b)/(1+B)$ \citep{phipson2010}. The test on edges in one group is one-sided and the other two are two-sided. Before shuffling, I standardized each gene within each group. Without this step, a difference in average expression would look like a correlation once the labels were mixed. The $p$-values are approximate because of it.
+
+I also looked at CLK1 more closely. For each of the other \nCandidates{} genes, I estimated its partial correlation with CLK1 given the rest of the panel, separately in each group. I tested the group difference with the same shuffles. To adjust for \nCandidates{} tests, I compared each difference with the largest one in every shuffle.
+
+There are two sensitivity analyses for the main test. In the first I removed linear effects of sex and age. In the second I kept one child with asthma and one without from each of the \nPairs{} mixed families, so the groups have the same size and nobody has a sibling in their own group.
+
+\section{Results}
+\subsection{The estimated networks}
+Figure~\ref{fig:networks} shows the four graphs and Table~\ref{tab:edges} counts their edges. GES keeps many more edges than PC. With all children, PC found \pcA{} edges in the asthma group and \pcC{} in the control group, while GES found \gesA{} and \gesC{}. At first this looks like a denser network in asthma. The sibling pairs tell a different story, because there the control group has more edges under both methods. Dropping the two genes with low expression or variance did not change the overall picture.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{figs/networks}
+\caption{Estimated CPDAGs for the \nGenes{} genes. Each gene stays in the same place in all four panels. Orange edges touch CLK1. Plain lines are edges with no identified direction.}
+\label{fig:networks}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Number of edges, ignoring direction, out of \nPossible{} possible pairs (fewer in the last two rows, which leave out two genes).}
+\label{tab:edges}
+\setlength{\tabcolsep}{4pt}
+\input{tables/edges}
+\end{table}
+
+\subsection{Do the networks differ?}
+Under the main settings, more edges were found in only one group than we would expect by chance (Table~\ref{tab:tests} and Figure~\ref{fig:null}). For PC there were \pcDiff{} such edges, compared with an average of \pcDiffNull{} after shuffling ($p=\pcP$). For GES there were \gesDiff{} compared with \gesDiffNull{} ($p=\gesP$). The large averages are worth noticing. Even with shuffled labels, dozens of edges show up in only one group, so a raw count like the one in Wang et al.\ says little without a reference.
+
+The result is weaker with the stricter settings, where the $p$-values are \pcStrictP{} for PC and \gesStrictP{} for GES. I did not correct for having four settings, so I would not rely on the evidence by any single value.
+
+The total number of edges does not differ significantly in any setting. With PC the asthma network has \pcGap{} more edges, but permuted data give a gap of \pcGapNull{} on average. So most of the gap comes from having more children in the asthma group. The number of CLK1 neighbors does not differ either.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Permutation tests with all children ($B=\nPerm$). ``Null'' is the average over shuffles. Differences are asthma minus control.}
+\label{tab:tests}
+\setlength{\tabcolsep}{4pt}
+\input{tables/tests}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{figs/null}
+\caption{Edges found in only one group after shuffling labels (bars) and in the real data (orange line), for PC with $\alpha=0.05$ and GES with BIC.}
+\label{fig:null}
+\end{figure}
+
+Table~\ref{tab:robust} repeats the main test in the two sensitivity analyses. After adjusting for sex and age, both methods still give $p$-values below 0.05 at their main settings, and so does the stricter PC. The stricter GES does not. In the sibling pairs the methods disagree at both settings. PC finds a difference ($p=\pcPairP$) and GES does not ($p=\gesPairP$). This sample is about half the size, so a real difference would also be harder to see.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{$P$-values for the number of edges found in only one group.}
+\label{tab:robust}
+\input{tables/robust}
+\end{table}
+
+\subsection{Edges of CLK1}
+Table~\ref{tab:clk1} lists the CLK1 edges that PC selected in at least one group. The edge with DNAJB4 is there in both groups with both methods, and its partial correlation is the largest in the table (\dnaA{} in asthma and \dnaC{} in controls). The edge with RGS1 appears only in the asthma group, again with both methods. Its partial correlation is \rgsA{} in asthma and \rgsC{} in controls. That looks like a clear difference, but the test does not support it ($p=\rgsP$, or \rgsAdjP{} after adjusting for \nCandidates{} genes). No CLK1 partial correlation differs between the groups after adjustment, and the smallest adjusted $p$-value is \clkMinAdjP{}. RGS1 is a good example of why an edge that is present in one graph and missing in the other should not be read as a group difference.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{CLK1 edges selected by PC ($\alpha=0.05$) in at least one group. Partial correlations are given all other genes in the panel.}
+\label{tab:clk1}
+\input{tables/clk1}
+\end{table}
+
+\section{Conclusions}
+I found some evidence that the CLK1 network differs between children with and without asthma, but it is not strong. PC and GES agree at their main settings with all children. GES loses the signal with a larger penalty or in the sibling pairs, and PC is less clear at the stricter setting. I cannot point to a specific CLK1 edge that differs. I also found no sign that the asthma network is denser once group size is taken into account. The standing-out finding is the CLK1--DNAJB4 edge, and it is the same in both groups.
+
+The analysis has several limitations. First, I only picked the genes from a figure that Wang et al.\ made with these same children, introducing potential selection bias, and this is not an independent check of their result. The permutation analysis did not account for this selection process, and the results should therefore be considered exploratory. Second, with only \nGenes{} genes, an edge may reflect a gene I left out, and conditional dependecies were less studied. Finally, the cells are blood cell lines and may not behave like airway tissue. A large $p$-value also does not show that two networks are not different or even equal.
+
+One more point needs follow-up. Nine arrays have expression profiles that look unlike the rest, and eight of them belong to children with asthma. I kept them because I had no sufficient information or data to tell if there were some problems in measurements or just biological variation. Given the sensitivity of Pearson correlations to outliers, even a few unusual samples can move a correlation a lot. A next step would be to check these arrays against the raw files and repeat the tests with methods that are less sensitive to outliers. Testing the same genes in a new group of children would be another plus.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}
